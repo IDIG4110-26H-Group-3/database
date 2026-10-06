@@ -1,0 +1,53 @@
+# =============================================================================
+# CLOUD VM STACK — long-term store (TimescaleDB) + ingestion API
+# See README.md ("Deploy on two VMs") for the full walkthrough.
+#
+#   cp .env.example .env      # edit EDGE_NODE_ID / EDGE_API_KEY / passwords
+#   docker compose up -d --build
+# =============================================================================
+services:
+  cloud-db:
+    image: timescale/timescaledb:2.17.2-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: ${POSTGRES_DB:-cloud}
+    volumes:
+      - cloud-db-data:/var/lib/postgresql/data
+      # applied once, in name order, on first boot (empty volume only)
+      - ../creation-scripts/cloud_schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../creation-scripts/cloud_seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    ports:
+      # exposed so you can inspect it from your laptop; in production restrict
+      # this with a firewall -- the edge node only needs ingest-api, not raw SQL
+      - "${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-cloud}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  ingest-api:
+    build: ./ingest-api
+    restart: unless-stopped
+    environment:
+      CLOUD_DB_HOST: cloud-db
+      CLOUD_DB_PORT: 5432
+      CLOUD_DB_NAME: ${POSTGRES_DB:-cloud}
+      CLOUD_DB_USER: ${POSTGRES_USER:-postgres}
+      CLOUD_DB_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      # the edge node provisioned on startup; MUST match the values in edge/.env
+      EDGE_NODE_ID: ${EDGE_NODE_ID:-}
+      EDGE_API_KEY: ${EDGE_API_KEY:-}
+      EDGE_NODE_NAME: ${EDGE_NODE_NAME:-edge-hub-1}
+      HOUSE_NAME: ${HOUSE_NAME:-Demo House}
+    ports:
+      # edge nodes point CLOUD_URL at this port
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      cloud-db:
+        condition: service_healthy
+
+volumes:
+  cloud-db-data:

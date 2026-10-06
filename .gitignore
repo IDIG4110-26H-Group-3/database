@@ -1,0 +1,9 @@
+﻿/idea/
+/.vscode/
+
+# local deployment configuration (contains credentials) - copy from .env.example
+.env
+
+# python
+__pycache__/
+*.pyc
