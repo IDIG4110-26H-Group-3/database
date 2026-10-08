@@ -48,6 +48,7 @@ cloud is unreachable — unsynced rows simply queue up in the outbox tables.
 ```
 creation-scripts/
   cloud_schema.sql      cloud DDL (hypertables, compression, aggregates, receipts)
+  alerts_table.sql      idempotent alerts table migration for existing cloud databases
   cloud_seed.sql        demo house/rooms/sensor types/devices (idempotent)
   edge_schema.sql       edge DDL (outbox buffers, local state, sync log)
 cloud/
@@ -260,6 +261,9 @@ The databases are published for inspection: `<cloud-ip>:5432` (cloud) and
   could not reach the cloud; `GET /v1/config` fills the cache.
 * **schema changes don't show up** — the init scripts only run on an *empty*
   volume. Run `docker compose down -v` to start fresh (deletes all data!).
+  To add alerts to an existing cloud database without deleting its volume,
+  run `docker compose exec -T cloud-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ../creation-scripts/alerts_table.sql`
+  from `database/cloud`.
 * **VM clock skew** — retention and dedup rely on timestamps; make sure both
   VMs run NTP (`timedatectl` shows the status).
 
@@ -279,5 +283,3 @@ The databases are published for inspection: `<cloud-ip>:5432` (cloud) and
   superuser DB credentials in `.env`, and port 5432 published. Put a reverse
   proxy with TLS in front of `ingest-api`, restrict 5432 to your own address,
   and use dedicated low-privilege DB roles.
-
-
