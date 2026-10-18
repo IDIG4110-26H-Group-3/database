@@ -251,6 +251,26 @@ and an application-generated `password_hash`; plaintext passwords must never
 be stored. The backend hashes passwords on account creation and verifies
 hashes during login.
 
+To confirm the table exists after applying the migration (or starting a fresh
+database), run:
+
+```bash
+docker compose -f cloud/docker-compose.yml exec -T cloud-db \
+  psql -U postgres -d cloud -c "\d users"
+```
+
+After registering an account through the backend, confirm that only a hash is
+stored:
+
+```bash
+docker compose -f cloud/docker-compose.yml exec -T cloud-db \
+  psql -U postgres -d cloud -c \
+  "SELECT email, left(password_hash, 7) AS hash_prefix FROM users WHERE lower(email) = lower('test@example.com');"
+```
+
+BCrypt hashes typically start with `$2a$12$`; the password itself should
+never appear in this query result.
+
 ## Operations cheat-sheet
 
 ```bash
