@@ -23,6 +23,18 @@ CREATE TABLE houses (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE users (
+    user_id         UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name            TEXT NOT NULL,
+    email           TEXT NOT NULL,
+    password_hash   TEXT NOT NULL,
+    role            TEXT NOT NULL DEFAULT 'OWNER',
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX uidx_users_email_lower ON users (lower(email));
+
 CREATE TABLE rooms (
     room_id         UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     house_id        UUID NOT NULL REFERENCES houses(house_id) ON DELETE CASCADE,

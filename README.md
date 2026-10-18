@@ -50,6 +50,7 @@ creation-scripts/
   cloud_schema.sql      cloud DDL (hypertables, compression, aggregates, receipts)
   cloud_seed.sql        demo house/rooms/sensor types/devices (idempotent)
   edge_schema.sql       edge DDL (outbox buffers, local state, sync log)
+  migrations/            numbered SQL migrations for existing cloud databases
 cloud/
   docker-compose.yml    cloud VM stack: cloud-db + ingest-api
   .env.example          copy to cloud/.env and edit
@@ -233,6 +234,23 @@ files for the full list). The important ones:
 | `API_PORT`                   | cloud | 8080        | published ingest-api port           |
 | `HOUSE_NAME`                 | cloud | Demo House  | house the edge node attaches to     |
 
+## Cloud database migrations
+
+Fresh cloud databases create the `users` table from `cloud_schema.sql`.
+For an existing cloud database, apply the numbered migrations from the
+repository root (use the matching database name and role if you changed the
+defaults):
+
+```bash
+docker compose -f cloud/docker-compose.yml exec -T cloud-db \
+  psql -U postgres -d cloud < creation-scripts/migrations/001_create_users.sql
+```
+
+The users table stores a name, role, unique email address (case-insensitive),
+and an application-generated `password_hash`; plaintext passwords must never
+be stored. The backend hashes passwords on account creation and verifies
+hashes during login.
+
 ## Operations cheat-sheet
 
 ```bash
@@ -279,5 +297,3 @@ The databases are published for inspection: `<cloud-ip>:5432` (cloud) and
   superuser DB credentials in `.env`, and port 5432 published. Put a reverse
   proxy with TLS in front of `ingest-api`, restrict 5432 to your own address,
   and use dedicated low-privilege DB roles.
-
-
