@@ -79,6 +79,24 @@ CREATE INDEX idx_devices_house ON devices(house_id);
 CREATE INDEX idx_devices_room ON devices(room_id);
 CREATE INDEX idx_devices_edge_node ON devices(edge_node_id);
 
+-- =====================================================================
+-- 1A. USER ALERTS
+-- =====================================================================
+
+CREATE TABLE alerts (
+    alert_id                TEXT PRIMARY KEY,
+    user_id                 TEXT NOT NULL,
+    title                   TEXT NOT NULL,
+    description             TEXT NOT NULL,
+    severity                TEXT NOT NULL CHECK (severity IN ('CRITICAL', 'WARNING', 'INFO')),
+    status                  TEXT NOT NULL CHECK (status IN ('OPEN', 'ACKNOWLEDGED', 'DISMISSED')),
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT now(),
+    device_id               TEXT,
+    correlated_sensor_count INTEGER NOT NULL DEFAULT 1 CHECK (correlated_sensor_count >= 0)
+);
+
+CREATE INDEX idx_alerts_user_created_at ON alerts(user_id, created_at DESC);
+
 -- Row-Level Security groundwork: every tenant-scoped table should be
 -- filterable by house_id so a multi-house cloud deployment can isolate
 -- tenants cleanly. Enable + write policies once your auth model is set:
